@@ -1,0 +1,17 @@
+2026-12-01T09:12:03.104512+09:00 ubuntu-vm sshd[2101]: Failed password for invalid user admin from 192.168.56.10 port 51022 ssh2
+2026-12-01T09:12:05.220931+09:00 ubuntu-vm sshd[2101]: Failed password for invalid user admin from 192.168.56.10 port 51022 ssh2
+2026-12-01T09:12:08.553310+09:00 ubuntu-vm sshd[2103]: Failed password for root from 192.168.56.10 port 51030 ssh2
+2026-12-01T09:12:10.871245+09:00 ubuntu-vm sshd[2103]: Failed password for root from 192.168.56.10 port 51030 ssh2
+2026-12-01T09:12:13.019884+09:00 ubuntu-vm sshd[2103]: Failed password for root from 192.168.56.10 port 51030 ssh2
+2026-12-01T09:12:15.400127+09:00 ubuntu-vm sshd[2107]: Failed password for root from 192.168.56.10 port 51044 ssh2
+2026-12-01T09:12:18.662093+09:00 ubuntu-vm sshd[2107]: Failed password for root from 192.168.56.10 port 51044 ssh2
+2026-12-01T09:12:18.662500+09:00 ubuntu-vm sshd[2107]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.56.10  user=root
+2026-12-01T09:30:41.778204+09:00 ubuntu-vm sshd[2210]: Accepted password for charmine from 192.168.56.1 port 50211 ssh2
+2026-12-01T10:02:11.331947+09:00 ubuntu-vm su[2350]: pam_unix(su:auth): authentication failure; logname=charmine uid=1000 euid=0 tty=/dev/pts/0 ruser=charmine rhost=  user=root
+2026-12-01T10:02:14.002871+09:00 ubuntu-vm su[2350]: FAILED SU (to root) charmine on pts/0
+2026-12-01T10:05:27.915506+09:00 ubuntu-vm sudo[2391]: pam_unix(sudo:auth): authentication failure; logname=charmine uid=1000 euid=0 tty=/dev/pts/0 ruser=charmine rhost=  user=charmine
+2026-12-01T10:05:33.288412+09:00 ubuntu-vm sudo[2391]: charmine : TTY=pts/0 ; PWD=/home/charmine ; USER=root ; COMMAND=/usr/bin/apt update
+2026-12-01T10:20:02.640119+09:00 ubuntu-vm sudo[2455]:  audittest : user NOT in sudoers ; TTY=pts/1 ; PWD=/home/audittest ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow
+2026-12-01T10:20:40.118852+09:00 ubuntu-vm sudo[2462]:  audittest : user NOT in sudoers ; TTY=pts/1 ; PWD=/home/audittest ; USER=root ; COMMAND=/usr/sbin/useradd hacker
+2026-12-01T10:45:09.507732+09:00 ubuntu-vm gdm-password][2501]: pam_unix(gdm-password:auth): authentication failure; logname= uid=0 euid=0 tty=/dev/tty1 ruser= rhost=  user=charmine
+2026-12-01T11:00:00.000000+09:00 ubuntu-vm CRON[2600]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)
