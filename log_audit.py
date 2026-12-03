@@ -41,8 +41,9 @@ AUTH_LOG_FILES = ["/var/log/auth.log.1", "/var/log/auth.log"]   # oldest first
 # ---------------------------------------------------------------------------
 # sshd: "Failed password for root from 192.168.56.10 port 51022 ssh2"
 #       "Failed password for invalid user admin from 192.168.56.10 port ..."
+# OpenSSH 9.8+ (Ubuntu 24.10 and later) logs these as "sshd-session[pid]" instead.
 SSH_FAILED = re.compile(
-    r"sshd\[\d+\]: Failed (?:password|publickey) for (?:invalid user )?(\S+) from (\S+)")
+    r"sshd(?:-session)?\[\d+\]: Failed (?:password|publickey) for (?:invalid user )?(\S+) from (\S+)")
 
 # PAM (login, su, sudo, desktop login ...):
 # "pam_unix(su:auth): authentication failure; logname=charmine uid=1000 ... user=root"
@@ -86,15 +87,21 @@ def parse_timestamp(line, now):
             tz = "+00:00"
         elif tz and ":" not in tz:                 # +0900 -> +09:00
             tz = tz[:3] + ":" + tz[3:]
-        dt = datetime.fromisoformat(base + frac + tz)
+        try:
+            dt = datetime.fromisoformat(base + frac + tz)
+        except ValueError:                         # malformed timestamp: skip the line
+            return None
         if dt.tzinfo is not None:
             dt = dt.astimezone().replace(tzinfo=None)
         return dt
 
     m = TS_SYSLOG.match(line)
     if m and m.group(1) in MONTHS:
-        dt = datetime(now.year, MONTHS[m.group(1)], int(m.group(2)),
-                      int(m.group(3)), int(m.group(4)), int(m.group(5)))
+        try:
+            dt = datetime(now.year, MONTHS[m.group(1)], int(m.group(2)),
+                          int(m.group(3)), int(m.group(4)), int(m.group(5)))
+        except ValueError:                         # e.g. "Feb 30"
+            return None
         if dt > now + timedelta(days=1):           # e.g. a December line read in January
             dt = dt.replace(year=now.year - 1)
         return dt
@@ -168,7 +175,9 @@ def collect_auth_lines(log_file=None):
     # 1. Traditional log files
     lines, read, denied = read_log_files(AUTH_LOG_FILES, since)
     if read:
-        return lines, ", ".join(read), None
+        problem = (f"permission was denied for {', '.join(denied)}, so some events may be missing"
+                   if denied else None)
+        return lines, ", ".join(read), problem
 
     # 2. systemd journal
     journal_lines, info = read_journal(LOOKBACK_HOURS)
@@ -250,7 +259,8 @@ def check_logs(log_file=None):
             f"No authentication log could be read ({problem}). "
             "The failed-login checks below could not be completed.",
             "Run the auditor with sudo, or add the auditing user to the 'adm' group "
-            "(sudo usermod -aG adm <user>) so it can read /var/log/auth.log."))
+            "(sudo usermod -aG adm <user>) so it can read /var/log/auth.log, "
+            "or to 'systemd-journal' to read the journal. Log out and back in afterwards."))
         for name in ["Failed Login Attempts", "Repeatedly Targeted Accounts",
                      "Repeated SSH Failures by Host", "Unauthorised sudo Attempts"]:
             findings.append(make_finding(
@@ -353,7 +363,7 @@ def check_logs(log_file=None):
 # Run this module on its own for testing:
 #   python3 log_audit.py                       (reads the real system logs)
 #   sudo python3 log_audit.py                  (full access to all logs)
-#   python3 log_audit.py --file sample_auth.log  (test with the sample log)
+#   python3 log_audit.py --file samples/sample_auth.log  (test with the sample log)
 # ---------------------------------------------------------------------------
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Authentication log audit (Member C)")
