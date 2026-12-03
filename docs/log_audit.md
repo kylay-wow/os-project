@@ -2,11 +2,19 @@
 
 Read-only module. It never changes logs or system settings.
 
+## Files
+
+| File | Purpose |
+|---|---|
+| `log_audit.py` | The module. `check_logs()` is the entry point for `main.py`. |
+| `samples/sample_auth.log` | Made-up auth log for demos and testing on any machine (`--file`). |
+| `docs/log_audit.md` | This document. |
+
 ## What it checks
 
 | Check | PASS | WARNING / FAIL | NOT CHECKED |
 |---|---|---|---|
-| Authentication Log Source | auth.log or the journal was read | WARNING if journal access is limited | No log could be read |
+| Authentication Log Source | auth.log or the journal was read | WARNING if access was only partial | No log could be read |
 | Failed Login Attempts (last 24 h) | fewer than 5 | WARNING at 5+, FAIL at 10+ | No log |
 | Repeatedly Targeted Accounts | no account with 5+ failures | WARNING (High severity if `root`) | No log |
 | Repeated SSH Failures by Host | no address with 5+ failures | WARNING (possible brute force) | No log |
@@ -21,12 +29,15 @@ Thresholds are constants at the top of the file (`LOOKBACK_HOURS`, `WARNING_THRE
 2. If those don't exist or can't be read: `journalctl` (auth + authpriv facilities)
 3. If neither works: every check returns **NOT CHECKED** with a fix, instead of crashing.
 
+If only part of a source could be read (one auth.log file denied, or the journal hides other
+users' messages), the source check is a **WARNING** and the other checks still run.
+
 `/var/log/auth.log` is readable by root and the `adm` group. The first user created on Ubuntu
 is usually in `adm`. Check with `groups`. Otherwise run with `sudo`.
 
 ## How each failure is counted
 
-- SSH: `Failed password for <user> from <ip>` lines
+- SSH: `Failed password for <user> from <ip>` lines (from `sshd`, or `sshd-session` on Ubuntu 24.10+)
 - su, sudo, console and desktop login: `pam_unix(<service>:auth): authentication failure` lines
 - The PAM line that sshd also writes is skipped, so one SSH attempt isn't counted twice
 - `user NOT in sudoers` lines are counted separately as unauthorised sudo attempts
@@ -46,7 +57,8 @@ results += check_logs()
 ```bash
 python3 log_audit.py                         # real logs, last 24 hours
 sudo python3 log_audit.py                    # full log access
-python3 log_audit.py --file sample_auth.log  # demo with the sample log (whole file)
+python3 log_audit.py --file samples/sample_auth.log   # demo with the sample log (whole file)
+python3 main.py --auth-log samples/sample_auth.log    # same demo inside the full report
 ```
 
 The sample log should give: FAIL (10 failures), WARNING root targeted (6),
