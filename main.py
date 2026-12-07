@@ -18,14 +18,16 @@ import io
 
 from report import print_report
 
-# (section title, module file, function names to try in order)
-# The first name in each list is the one agreed in the team plan.
+# (section title, module file, check functions to run)
+APPROVED_SUDO_USERS = None  # Set to a team-approved list after it is agreed.
+
 MODULES = [
-    ("A. Users, groups & least privilege", "user_audit", ["check_users"]),
+    ("A. Users, groups & least privilege", "user_audit",
+     ["check_users", "check_groups", "check_sudo_users"]),
     ("B. File permissions & access control", "permission_audit",
      ["check_permissions", "audit_permissions", "permission_audit"]),
     ("C. Authentication logs", "log_audit", ["check_logs"]),
-    ("D. Firewall", "firewall_audit", ["check_firewall"]),
+    ("D. Firewall & integration", "firewall_audit", ["check_firewall"]),
 ]
 
 STATUSES = {"PASS", "WARNING", "FAIL", "NOT CHECKED"}
@@ -55,14 +57,14 @@ def normalise(finding):
 
     severity = SEVERITIES.get(str(finding.get("severity")).lower(), "Low")
 
-    explanation = finding.get("explanation") or ""
+    explanation = finding.get("explanation") or finding.get("risk") or ""
     # Keep the extra detail from permission_audit.py
     if "ownership_status" in finding and "permission_status" in finding:
         explanation += (f" (ownership: {finding['ownership_status']}, "
                         f"permissions: {finding['permission_status']})")
 
     return {
-        "name": str(finding.get("name", "Unnamed check")),
+        "name": str(finding.get("name") or finding.get("check") or "Unnamed check"),
         "status": status,
         "severity": severity,
         "explanation": explanation,
@@ -70,8 +72,9 @@ def normalise(finding):
     }
 
 
-def run_module(module_name, function_names, kwargs):
-    """Import one module, call its check function and return normalised findings."""
+def run_module(module_name, function_names, function_kwargs=None):
+    """Import one module, run its available checks and normalise their findings."""
+    function_kwargs = function_kwargs or {}
     try:
         # Some modules print their results when imported; keep that out of the report.
         with contextlib.redirect_stdout(io.StringIO()):
@@ -86,20 +89,27 @@ def run_module(module_name, function_names, kwargs):
         return [not_checked(f"{module_name}.py", f"The module failed to load: {error!r}.",
                             "Ask the module's owner to fix the error.")]
 
-    function = next((getattr(module, n) for n in function_names if hasattr(module, n)), None)
-    if function is None:
+    functions = [(name, getattr(module, name)) for name in function_names
+                 if callable(getattr(module, name, None))]
+    if not functions:
         return [not_checked(f"{module_name}.py",
                             f"No check function found (expected {function_names[0]}()).",
                             f"Name the module's main function {function_names[0]}().")]
 
-    try:
-        with contextlib.redirect_stdout(io.StringIO()):
-            findings = function(**kwargs)
-    except Exception as error:
-        return [not_checked(f"{module_name}.py", f"The check crashed: {error!r}.",
-                            "Ask the module's owner to fix the error.")]
+    results = []
+    for function_name, function in functions:
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                findings = function(**function_kwargs.get(function_name, {}))
+        except Exception as error:
+            results.append(not_checked(
+                f"{module_name}.{function_name}",
+                f"The check crashed: {error!r}.",
+                "Ask the module's owner to fix the error."))
+            continue
 
-    return [normalise(f) for f in (findings or [])]
+        results.extend(normalise(f) for f in (findings or []))
+    return results
 
 
 def main():
@@ -111,10 +121,14 @@ def main():
 
     sections = []
     for title, module_name, function_names in MODULES:
-        kwargs = {}
+        function_kwargs = {}
         if module_name == "log_audit" and args.auth_log:
-            kwargs["log_file"] = args.auth_log
-        sections.append((title, run_module(module_name, function_names, kwargs)))
+            function_kwargs["check_logs"] = {"log_file": args.auth_log}
+        if module_name == "user_audit":
+            function_kwargs["check_sudo_users"] = {
+                "approved_users": APPROVED_SUDO_USERS
+            }
+        sections.append((title, run_module(module_name, function_names, function_kwargs)))
 
     print_report(sections)
 
