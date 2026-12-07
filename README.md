@@ -10,10 +10,10 @@ configuration weaknesses, explains the risk and recommends a fix. It never chang
 
 | Member | Area | File | Check function | Status |
 |---|---|---|---|---|
-| A | Users, groups & least privilege | `user_audit.py` | `check_users()` | Not added yet |
+| A | Users, groups & least privilege | `user_audit.py` | `check_users()`, `check_groups()`, `check_sudo_users()` | Added |
 | B | File permissions & access control | `permission_audit.py` | `audit_permissions()` | Added |
 | C | Authentication logs | `log_audit.py` | `check_logs()` | Added ([docs](docs/log_audit.md)) |
-| D | Firewall (UFW) | `firewall_audit.py` | `check_firewall()` | Not added yet |
+| D | Firewall (UFW) | `firewall_audit.py` | `check_firewall()` | Added |
 | — | Integration and report | `main.py`, `report.py` | — | Added |
 
 ## Project structure
@@ -22,10 +22,10 @@ configuration weaknesses, explains the risk and recommends a fix. It never chang
 os-project/
 ├── main.py               # runs every module and prints one report
 ├── report.py             # formats the consolidated report
-├── user_audit.py         # Member A (to be added)
+├── user_audit.py         # Member A
 ├── permission_audit.py   # Member B
 ├── log_audit.py          # Member C
-├── firewall_audit.py     # Member D (to be added)
+├── firewall_audit.py     # Member D
 ├── samples/
 │   └── sample_auth.log   # made-up auth log for demos and testing
 ├── docs/
