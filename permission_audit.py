@@ -125,10 +125,11 @@ def audit_permissions():
 			})
 	return findings
 
-results = audit_permissions()
+if __name__ == "__main__":
+	results = audit_permissions()
 
-for result in results:
-	print(result)
+	for result in results:
+		print(result)
 
 
 
